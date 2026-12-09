@@ -1,4 +1,5 @@
 # Requested work
+- [x] Replace the tyre opening with headlights, a beam-lit logo reveal and split-open exit; check desktop, mobile and reduced motion.
 - [x] Build the choreographed performance-tyre, smoke and original-logo preloader.
 - [x] Add the technology-inspired scan, distortion and kinetic assembly to the hero title only.
 - [x] Verify opening timing, reduced motion, mobile rendering and clean transitions.

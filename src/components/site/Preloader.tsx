@@ -36,7 +36,7 @@ export function Preloader({ onReady }: { onReady: () => void }) {
                 className="absolute bottom-[18%] h-[90vh] w-[60vw] origin-bottom"
                 style={{
                   left: `calc(50% + ${dir * 9}vw - 30vw)`,
-                  background: "conic-gradient(from 165deg at 50% 100%, transparent 0deg, color-mix(in oklab, var(--color-ink-foreground) 22%, transparent) 15deg, transparent 30deg)",
+                  background: "conic-gradient(from -15deg at 50% 100%, transparent 0deg, color-mix(in oklab, var(--color-ink-foreground) 22%, transparent) 15deg, transparent 30deg)",
                   filter: "blur(6px)",
                 }}
                 initial={{ opacity: 0, rotate: dir * 55 }}
