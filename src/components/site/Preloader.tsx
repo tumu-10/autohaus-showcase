@@ -1,7 +1,9 @@
-import { useEffect } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { PRELOADER_EXIT_SECONDS, useOpeningVisible } from "@/lib/preloader";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, type MotionStyle, motion, useReducedMotion } from "motion/react";
+import { OPENING_TIMELINE as cue, PRELOADER_EXIT_SECONDS, useOpeningVisible } from "@/lib/preloader";
 import defenderFront from "@/assets/defender-front.webp.asset.json";
+import ignition from "@/assets/sporty-ignition.mp3.asset.json";
+import { playOpeningAudio, waitForOpeningMedia } from "@/lib/opening-audio";
 
 const ease = [0.65, 0, 0.35, 1] as const;
 
@@ -29,7 +31,7 @@ function LampFlare({ lamp, t }: { lamp: (typeof LAMPS)[number]; t: (d: number) =
           }}
           initial={{ opacity: 0, rotate: dir * 24 }}
           animate={{ opacity: [0, 0.9, 0.9, 0.4], rotate: [dir * 24, dir * 18, dir * 2, dir * 6] }}
-          transition={{ duration: t(2.2), times: [0, 0.25, 0.8, 1], delay: t(0.45), ease }}
+          transition={{ duration: t(cue.beamDuration), times: [0, 0.25, 0.8, 1], delay: t(cue.beamStart), ease }}
         />
       </div>
 
@@ -38,8 +40,8 @@ function LampFlare({ lamp, t }: { lamp: (typeof LAMPS)[number]; t: (d: number) =
         className="absolute -translate-x-1/2 -translate-y-1/2"
         style={{ left: `${x}%`, top: `${y}%`, width: "30%", aspectRatio: "1" }}
         initial={{ opacity: 0 }}
-        animate={{ opacity: [0, 1, 0.4, 1, 1] }}
-        transition={{ duration: t(0.8), times: [0, 0.25, 0.42, 0.58, 1], delay: t(0.2), ease }}
+        animate={{ opacity: [0, 1, 1] }}
+        transition={{ duration: t(0.35), times: [0, 0.3, 1], delay: t(cue.headlights), ease }}
       >
         <div
           className="h-full w-full rounded-full"
@@ -58,13 +60,51 @@ function LampFlare({ lamp, t }: { lamp: (typeof LAMPS)[number]; t: (d: number) =
 export function Preloader({ onReady }: { onReady: () => void }) {
   const visible = useOpeningVisible();
   const rm = Boolean(useReducedMotion());
-  useEffect(() => onReady(), [onReady]);
+  const [run, setRun] = useState(0);
+  const [blocked, setBlocked] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const carRef = useRef<HTMLImageElement>(null);
+  const logoRef = useRef<HTMLImageElement>(null);
+  const stopAudio = useRef<(() => void) | null>(null);
+  const begin = useCallback(() => {
+    stopAudio.current?.();
+    setBlocked(false);
+    setSoundOn(true);
+    if (audioRef.current) {
+      stopAudio.current = playOpeningAudio(audioRef.current, () => {
+        setBlocked(true);
+        setSoundOn(false);
+      });
+    }
+    setRun((value) => value + 1);
+    onReady();
+  }, [onReady]);
+  useEffect(() => {
+    let active = true;
+    const audio = audioRef.current;
+    const car = carRef.current;
+    const logo = logoRef.current;
+    if (audio && car && logo) {
+      void waitForOpeningMedia([car, logo], audio).then(() => {
+        if (active) begin();
+      });
+    }
+    return () => { active = false; stopAudio.current?.(); };
+  }, [begin]);
+  useEffect(() => {
+    if (!visible) stopAudio.current?.();
+  }, [visible]);
   const t = (d: number) => (rm ? 0 : d);
 
   return (
+    <>
+      <audio ref={audioRef} src={ignition.url} preload="auto" />
+      <img ref={carRef} src={defenderFront.url} alt="" className="hidden" fetchPriority="high" />
+      <img ref={logoRef} src="/logo-transparent.png" alt="" className="hidden" />
     <AnimatePresence>
       {visible && (
-        <motion.div role="status" aria-label="Loading Shamran Motors" className="fixed inset-0 z-50 overflow-hidden" initial={false} exit={{ opacity: 1 }} transition={{ duration: t(PRELOADER_EXIT_SECONDS + 0.4) }}>
+        <motion.div role="status" aria-label="Loading Shamran Motors" data-opening-run={run} className="fixed inset-0 z-50 overflow-hidden" initial={false} exit={{ opacity: 1 }} transition={{ duration: t(PRELOADER_EXIT_SECONDS) }}>
           {/* split doors */}
           {(["left", "right"] as const).map((side) => (
             <motion.div
@@ -73,20 +113,20 @@ export function Preloader({ onReady }: { onReady: () => void }) {
               className={`absolute inset-y-0 w-1/2 bg-ink ${side === "left" ? "left-0" : "right-0"}`}
               initial={false}
               exit={{ x: side === "left" ? "-100%" : "100%" }}
-              transition={{ duration: t(0.9), ease }}
+              transition={{ duration: t(PRELOADER_EXIT_SECONDS), ease }}
             />
           ))}
 
-          <motion.div className="absolute inset-0 flex flex-col items-center justify-end" initial={false} exit={{ opacity: 0 }} transition={{ duration: t(0.35) }}>
+          {run > 0 && <motion.div key={run} className="absolute inset-0" style={{ "--front-size": "min(1000px, max(92vw, 70svh))" } as MotionStyle} initial={false} exit={{ opacity: 0 }} transition={{ duration: t(cue.contentFade) }}>
             {/* logo, washed into view by the lamps */}
-            <div className="relative flex w-full flex-1 items-center justify-center pb-[6vh]">
+            <div className="absolute inset-x-0 top-[22%] z-10 flex -translate-y-1/2 items-center justify-center">
               <motion.div
                 aria-hidden="true"
                 className="absolute left-1/2 top-1/2 h-[170%] w-[150%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]"
                 style={{ background: `radial-gradient(ellipse at 50% 50%, ${light(13)} 0%, ${light(4)} 50%, transparent 75%)`, filter: "blur(40px)" }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: [0, 1, 0.8] }}
-                transition={{ duration: t(1.6), times: [0, 0.6, 1], delay: t(0.9), ease }}
+                transition={{ duration: t(cue.logoDuration), times: [0, 0.6, 1], delay: t(cue.logoStart), ease }}
               />
               <motion.img
                 src="/logo-transparent.png"
@@ -96,12 +136,12 @@ export function Preloader({ onReady }: { onReady: () => void }) {
                 className="relative h-auto w-56 max-w-[calc(100vw-4rem)] object-contain sm:w-72"
                 initial={{ opacity: 0, filter: "brightness(0.7)" }}
                 animate={{ opacity: 1, filter: "brightness(1.25) contrast(1.05)" }}
-                transition={{ duration: t(1), delay: t(0.95), ease: "easeOut" }}
+                transition={{ duration: t(cue.logoDuration), delay: t(cue.logoStart), ease: "easeOut" }}
               />
             </div>
 
             {/* the front end, sized so it always fills the lower screen */}
-            <div className="relative w-full" style={{ width: "min(1150px, max(100%, 78vh))" }}>
+            <div className="absolute left-1/2 -translate-x-1/2" style={{ width: "var(--front-size)", top: "calc(66svh - var(--front-size) * 0.375)" }}>
               <motion.img
                 src={defenderFront.url}
                 fetchPriority="high"
@@ -111,8 +151,8 @@ export function Preloader({ onReady }: { onReady: () => void }) {
                 height={1150}
                 className="block w-full"
                 initial={{ opacity: 0, filter: "brightness(0.3)" }}
-                animate={{ opacity: 1, filter: ["brightness(0.3)", "brightness(1.18)", "brightness(0.62)", "brightness(1.06)", "brightness(1)"] }}
-                transition={{ duration: t(1.05), times: [0, 0.28, 0.44, 0.64, 1], delay: t(0.15), ease }}
+                animate={{ opacity: 1, filter: ["brightness(0.3)", "brightness(1.08)", "brightness(1)"] }}
+                transition={{ duration: t(0.55), times: [0, 0.45, 1], delay: t(cue.headlights), ease }}
               />
               {/* blend the roofline into the black */}
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[22%]" style={{ background: "linear-gradient(to bottom, var(--color-ink), transparent)" }} />
@@ -120,9 +160,14 @@ export function Preloader({ onReady }: { onReady: () => void }) {
                 <LampFlare key={lamp.dir} lamp={lamp} t={t} />
               ))}
             </div>
-          </motion.div>
+          </motion.div>}
+          {run > 0 && <div className="absolute bottom-5 right-5 z-20">
+            {blocked ? <button type="button" className="border border-ink-foreground/30 bg-ink/80 px-4 py-2 text-xs tracking-wider text-ink-foreground" onClick={begin}>Replay with sound</button>
+              : soundOn && <button type="button" className="border border-ink-foreground/30 bg-ink/80 px-4 py-2 text-xs tracking-wider text-ink-foreground" onClick={() => { stopAudio.current?.(); setSoundOn(false); }}>Mute opening sound</button>}
+          </div>}
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }
