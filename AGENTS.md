@@ -33,6 +33,7 @@ use the editor.
 
 - Timed UI behaviour (e.g. the hero photo rotation) lives in a small module under `src/lib` with a vitest test, not inline in a route component, so the timing can be verified without a browser.
 - Keep the opening preloader isolated from shared site chrome and use its timing module for dismissal so animation and lifecycle stay synchronized.
+- Pin opening light effects to normalized coordinates of the front-end image so they remain aligned at every screen size.
 - The opening lifecycle is shared through context so the title reveal starts at dismissal to keep the handoff synchronized.
 
 - Load the Netlify deployment plugin only for build commands; importing it during preview conflicts with the preview window environment.

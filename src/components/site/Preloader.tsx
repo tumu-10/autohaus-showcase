@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PRELOADER_EXIT_SECONDS, useOpeningVisible } from "@/lib/preloader";
+import defenderFront from "@/assets/defender-front.webp.asset.json";
 
 const ease = [0.65, 0, 0.35, 1] as const;
 
@@ -102,7 +103,8 @@ export function Preloader({ onReady }: { onReady: () => void }) {
             {/* the front end, sized so it always fills the lower screen */}
             <div className="relative w-full" style={{ width: "min(1150px, max(100%, 78vh))" }}>
               <motion.img
-                src="/defender-front.webp"
+                src={defenderFront.url}
+                fetchPriority="high"
                 alt=""
                 aria-hidden="true"
                 width={1150}
