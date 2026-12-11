@@ -1,6 +1,6 @@
 # Requested work
-- [ ] Synchronize Defender headlights, beams, logo and split-open timing across screen sizes.
-- [ ] Add a sporty opening-only engine start with a browser-safe sound fallback; verify playback and cleanup.
+- [x] Synchronize Defender headlights, beams, logo and split-open timing across screen sizes.
+- [x] Add a sporty opening-only engine start with a browser-safe sound fallback; verify playback and cleanup.
 - [x] Replace the tyre opening with headlights, a beam-lit logo reveal and split-open exit; check desktop, mobile and reduced motion.
 - [x] Build the choreographed performance-tyre, smoke and original-logo preloader.
 - [x] Add the technology-inspired scan, distortion and kinetic assembly to the hero title only.

@@ -1,13 +1,14 @@
 /** A playback denial must never hold up or unexpectedly interrupt the opening. */
 export function playOpeningAudio(audio: HTMLAudioElement, onBlocked: () => void) {
   audio.pause();
-  audio.currentTime = 0;
   audio.volume = 0.65;
   let active = true;
   if (audio.readyState < 3) {
     onBlocked();
     return () => { audio.pause(); };
   }
+  // Seeking can temporarily lower readyState; check readiness before rewinding.
+  audio.currentTime = 0;
   void audio.play().then(() => {
     if (!active) audio.pause();
   }).catch(() => {
@@ -16,7 +17,6 @@ export function playOpeningAudio(audio: HTMLAudioElement, onBlocked: () => void)
   return () => {
     active = false;
     audio.pause();
-    audio.currentTime = 0;
   };
 }
 

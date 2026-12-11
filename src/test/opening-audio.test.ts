@@ -34,6 +34,18 @@ it("does not start a buffering soundtrack late in the sequence", () => {
   expect(blocked).toHaveBeenCalledOnce();
 });
 
+it("starts a ready soundtrack even when rewinding briefly lowers its ready state", () => {
+  const audio = audioStub();
+  Object.defineProperty(audio, 'currentTime', {
+    get: () => 0,
+    set: () => Object.assign(audio, { readyState: 1 }),
+  });
+  const blocked = vi.fn();
+  playOpeningAudio(audio, blocked);
+  expect(audio.play).toHaveBeenCalledOnce();
+  expect(blocked).not.toHaveBeenCalled();
+});
+
 it("pauses a delayed playback success after cleanup and ignores its denial", async () => {
   let resolvePlay!: () => void;
   const audio = audioStub(vi.fn(() => new Promise<void>((resolve) => { resolvePlay = resolve; })));
