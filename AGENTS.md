@@ -38,3 +38,4 @@ use the editor.
 - The opening lifecycle is shared through context so the title reveal starts at dismissal to keep the handoff synchronized.
 
 - Load the Netlify deployment plugin only for build commands; importing it during preview conflicts with the preview window environment.
+- Serve opening media from `public/` rather than `/__l5e` asset URLs so the standalone Netlify deployment includes the image and sound.

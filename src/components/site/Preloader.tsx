@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, type MotionStyle, motion, useReducedMotion } from "motion/react";
 import { OPENING_TIMELINE as cue, PRELOADER_EXIT_SECONDS, useOpeningVisible } from "@/lib/preloader";
-import defenderFront from "@/assets/defender-front.webp.asset.json";
-import ignition from "@/assets/sporty-ignition.mp3.asset.json";
 import { playOpeningAudio, waitForOpeningMedia } from "@/lib/opening-audio";
+
+// Public files work on both Lovable and the standalone Netlify deployment.
+const DEFENDER_FRONT_URL = "/defender-front.webp";
+const OPENING_AUDIO_URL = "/performance-engine-start.mp3";
 
 const ease = [0.65, 0, 0.35, 1] as const;
 
@@ -99,8 +101,8 @@ export function Preloader({ onReady }: { onReady: () => void }) {
 
   return (
     <>
-      <audio ref={audioRef} src={ignition.url} preload="auto" />
-      <img ref={carRef} src={defenderFront.url} alt="" className="hidden" fetchPriority="high" />
+      <audio ref={audioRef} src={OPENING_AUDIO_URL} preload="auto" />
+      <img ref={carRef} src={DEFENDER_FRONT_URL} alt="" className="hidden" fetchPriority="high" />
       <img ref={logoRef} src="/logo-transparent.png" alt="" className="hidden" />
     <AnimatePresence>
       {visible && (
@@ -143,7 +145,7 @@ export function Preloader({ onReady }: { onReady: () => void }) {
             {/* the front end, sized so it always fills the lower screen */}
             <div className="absolute left-1/2 -translate-x-1/2" style={{ width: "var(--front-size)", top: "calc(66svh - var(--front-size) * 0.375)" }}>
               <motion.img
-                src={defenderFront.url}
+                src={DEFENDER_FRONT_URL}
                 fetchPriority="high"
                 alt=""
                 aria-hidden="true"
